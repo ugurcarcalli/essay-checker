@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DİM Essay Checker — 11-ci Sinif İnşa Yoxlayıcı</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for clean icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f8f7;
+            color: #1e293b;
+        }
+        /* Custom scrollbar for clean look */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.02); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.7; }
+        }
+        .animate-pulse-subtle {
+            animation: pulse-ring 2s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-teal-600 selection:text-white">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-700 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+            <!-- Brand Logo & Title -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-full bg-teal-900/80 border-2 border-emerald-300/70 flex flex-col items-center justify-center shadow-inner shrink-0">
+                    <span class="text-[8px] uppercase tracking-wider text-emerald-200 font-semibold leading-none">DİM</span>
+                    <span class="font-serif font-bold text-base text-white tracking-tight leading-tight">EC</span>
+                    <span class="text-[6px] text-teal-200 leading-none">5 BAL</span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">DİM Essay Checker</h1>
+                        <span class="hidden sm:inline-block text-[11px] font-semibold bg-emerald-500/25 text-emerald-100 border border-emerald-300/30 px-2 py-0.5 rounded-full">11-ci Sinif</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-teal-100/90 line-clamp-1">Buraxılış imtahanı standartlarına uyğun AI inşa yoxlayıcı</p>
+                </div>
+            </div>
+
+            <!-- Action / Settings Button -->
+            <div class="flex items-center gap-2">
+                <button onclick="toggleSettingsModal()" id="apiSettingsBtn" class="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 active:bg-white/25 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-xl border border-white/15 transition cursor-pointer" title="API Açarını Tənzimlə">
+                    <i class="fa-solid fa-key text-emerald-300"></i>
+                    <span class="hidden sm:inline">API Ayarları</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Custom Notification Banner (Replaces alert()) -->
+    <div id="toastBanner" class="fixed bottom-5 right-5 left-5 sm:left-auto sm:w-96 z-50 transform translate-y-24 opacity-0 pointer-events-none transition-all duration-300">
+        <div id="toastContent" class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-3">
+            <i id="toastIcon" class="fa-solid fa-circle-info text-teal-400 text-lg shrink-0"></i>
+            <p id="toastMessage" class="text-sm font-medium leading-snug"></p>
+        </div>
+    </div>
+
+    <!-- API Key Modal (For standalone hosting / custom key) -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
+                        <i class="fa-solid fa-sliders"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800">Sistem və API Ayarları</h3>
+                </div>
+                <button onclick="toggleSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                Bu veb-saytı öz serverinizdə (məsələn, Hugging Face Spaces, GitHub Pages və ya Netlify) yayımlayarkən pulsuz <strong>Google Gemini API</strong> açarınızı bura daxil edə bilərsiniz. Preview mühitində açar daxil etmədən də birbaşa işləyir.
+            </p>
+            <div class="mb-4">
+                <label for="customApiKey" class="block text-xs font-semibold text-slate-700 mb-1.5">Gemini API Key (İstəyə bağlı)</label>
+                <div class="relative">
+                    <input type="password" id="customApiKey" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 pr-10">
+                    <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                        <i id="eyeIcon" class="fa-solid fa-eye text-sm"></i>
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1.5">
+                    Pulsuz açar almaq üçün: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-teal-700 font-medium underline hover:text-teal-800">aistudio.google.com</a>
+                </p>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button onclick="clearApiKey()" class="px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer">
+                    Sıfırla
+                </button>
+                <button onclick="saveApiKey()" class="px-4 py-2 text-xs font-semibold bg-teal-700 hover:bg-teal-800 text-white rounded-xl shadow-sm transition cursor-pointer">
+                    Yadda Saxla
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-grow space-y-6">
+
+        <!-- Intro Info Card -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-teal-100 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0 mt-0.5">
+                    <i class="fa-solid fa-graduation-cap text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-slate-800">İnşa Yoxlayıcı Necə İşləyir?</h2>
+                    <p class="text-xs sm:text-sm text-slate-600 mt-0.5 leading-relaxed">
+                        11-ci sinif DİM buraxılış imtahanı formatına uyğun ingilis dili inşanızı daxil edin. Sistem <strong>5 ballıq şkala</strong> üzrə qiymət verəcək, qrammatik və leksik səhvləri Azərbaycan dilində izah edəcək və ideal 5 ballıq nümunə təqdim edəcək.
+                    </p>
+                </div>
+            </div>
+            <button onclick="loadSampleEssay()" class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 bg-teal-50 hover:bg-teal-100 active:bg-teal-200 text-teal-800 text-xs font-semibold rounded-xl border border-teal-200 transition cursor-pointer">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>Nümunə İnşa Yüklə</span>
+            </button>
+        </section>
+
+        <!-- Essay Input Section -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-5">
+            <!-- Topic / Prompt Input -->
+            <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <label for="essayTopic" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-bookmark text-teal-600 text-xs"></i>
+                        <span>İnşa Mövzusu (Topic / Prompt)</span>
+                        <span class="text-xs font-normal text-slate-400">(İstəyə bağlı)</span>
+                    </label>
+                </div>
+                <input type="text" id="essayTopic" placeholder="Məsələn: Some people think that technology makes our lives easier, while others disagree..." class="w-full px-4 py-3 text-sm bg-slate-50/70 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition placeholder:text-slate-400">
+                
+                <!-- Quick Sample Topics Chips -->
+                <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] font-semibold text-slate-500 mr-1">Hazır DİM mövzuları:</span>
+                    <button type="button" onclick="setTopic('Some people think that modern technology makes our lives easier, while others believe it creates new problems. What is your opinion?')" class="text-[11px] bg-slate-100 hover:bg-teal-50 hover:text-teal-800 hover:border-teal-200 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-200 transition cursor-pointer">
+                        Texnologiya və Həyat
+                    </button>
+                    <button type="button" onclick="setTopic('Why is it important for young people to learn foreign languages nowadays?')" class="text-[11px] bg-slate-100 hover:bg-teal-50 hover:text-teal-800 hover:border-teal-200 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-200 transition cursor-pointer">
+                        Xarici Dil Öyrənmək
+                    </button>
+                    <button type="button" onclick="setTopic('How can teenagers maintain a healthy lifestyle in the modern world?')" class="text-[11px] bg-slate-100 hover:bg-teal-50 hover:text-teal-800 hover:border-teal-200 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-200 transition cursor-pointer">
+                        Sağlam Həyat Tərzi
+                    </button>
+                    <button type="button" onclick="setTopic('Protecting the environment is everyone’s responsibility. Do you agree or disagree?')" class="text-[11px] bg-slate-100 hover:bg-teal-50 hover:text-teal-800 hover:border-teal-200 text-slate-700 px-2.5 py-1 rounded-lg border border-slate-200 transition cursor-pointer">
+                        Ətraf Mühitin Qorunması
+                    </button>
+                </div>
+            </div>
+
+            <!-- Essay Textarea -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <label for="essayText" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-pen-nib text-teal-600 text-xs"></i>
+                        <span>İngilis Dili İnşanız</span>
+                    </label>
+                    <!-- Live Word Counter Badge -->
+                    <div id="wordCountBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 transition-colors">
+                        <i class="fa-solid fa-font text-[10px]"></i>
+                        <span id="wordCountNumber">0</span> söz
+                        <span id="wordCountStatus" class="hidden sm:inline font-normal opacity-85">(Min. 100 söz tövsiyə olunur)</span>
+                    </div>
+                </div>
+                <textarea id="essayText" rows="8" oninput="updateWordCount()" placeholder="İnşanızı bura yazın və ya yapışdırın (İngilis dilində)..." class="w-full p-4 text-sm sm:text-base bg-slate-50/70 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition leading-relaxed placeholder:text-slate-400 resize-y"></textarea>
+            </div>
+
+            <!-- Action Buttons Row -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+                <button type="button" onclick="clearAll()" class="px-4 py-3 text-sm font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>Təmizlə</span>
+                </button>
+
+                <button type="button" id="checkEssayBtn" onclick="evaluateEssay()" class="px-6 py-3.5 bg-gradient-to-r from-teal-700 to-emerald-600 hover:from-teal-800 hover:to-emerald-700 active:scale-[0.99] text-white text-sm sm:text-base font-bold rounded-xl shadow-md shadow-teal-700/20 transition flex items-center justify-center gap-2.5 cursor-pointer">
+                    <i id="btnIcon" class="fa-solid fa-check-double"></i>
+                    <span id="btnText">İnşanı Yoxla (5 Ballıq Sistem)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Loading State Skeleton -->
+        <section id="loadingSection" class="hidden bg-white rounded-2xl p-8 border border-teal-100 shadow-sm text-center space-y-4">
+            <div class="w-16 h-16 mx-auto rounded-full bg-teal-50 border-4 border-teal-600 border-t-transparent animate-spin"></div>
+            <div class="space-y-1.5">
+                <h3 class="text-base sm:text-lg font-bold text-slate-800">İnşanız DİM meyarları üzrə təhlil edilir...</h3>
+                <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+                    Qrammatika, söz ehtiyatı, mətnin rabitəliliyi və mövzuya uyğunluq yoxlanılır. Bu proses bir neçə saniyə çəkə bilər.
+                </p>
+            </div>
+        </section>
+
+        <!-- Evaluation Results Dashboard -->
+        <section id="resultsSection" class="hidden space-y-6">
+            
+            <!-- Top Summary & Score Card -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90">
+                <div class="flex flex-col md:flex-row items-center gap-6">
+                    <!-- Circular 5-Point Score Display -->
+                    <div class="flex flex-col items-center justify-center shrink-0">
+                        <div id="scoreCircle" class="w-32 h-32 rounded-full bg-gradient-to-br from-teal-600 to-emerald-600 p-1.5 shadow-lg">
+                            <div class="w-full h-full bg-white rounded-full flex flex-col items-center justify-center">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">DİM Balı</span>
+                                <div class="flex items-baseline gap-0.5">
+                                    <span id="totalScoreValue" class="text-3xl font-extrabold text-teal-700">0.0</span>
+                                    <span class="text-sm font-bold text-slate-400">/ 5.0</span>
+                                </div>
+                                <span id="scoreVerdictBadge" class="mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">Yaxşı</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4 Criteria Breakdown Bars -->
+                    <div class="w-full flex-grow space-y-3.5">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <h3 class="text-base font-bold text-slate-800">Meyarlar Üzrə Qiymətləndirmə</h3>
+                            <span id="resultWordCheck" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">Söz sayı: 0</span>
+                        </div>
+
+                        <!-- Criterion 1 -->
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-slate-700">1. Mövzunun əhatə edilməsi (Content & Task)</span>
+                                <span id="crit1Score" class="text-teal-700 font-bold">0 / 5</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="crit1Bar" class="h-full bg-teal-600 rounded-full transition-all duration-700" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Criterion 2 -->
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-slate-700">2. Mətnin quruluşu və rabitəliliyi (Coherence)</span>
+                                <span id="crit2Score" class="text-teal-700 font-bold">0 / 5</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="crit2Bar" class="h-full bg-emerald-600 rounded-full transition-all duration-700" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Criterion 3 -->
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-slate-700">3. Söz ehtiyatı (Vocabulary)</span>
+                                <span id="crit3Score" class="text-teal-700 font-bold">0 / 5</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="crit3Bar" class="h-full bg-teal-500 rounded-full transition-all duration-700" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Criterion 4 -->
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold mb-1">
+                                <span class="text-slate-700">4. Qrammatika və orfoqrafiya (Grammar)</span>
+                                <span id="crit4Score" class="text-teal-700 font-bold">0 / 5</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="crit4Bar" class="h-full bg-emerald-500 rounded-full transition-all duration-700" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- General Teacher Comment -->
+                <div class="mt-5 pt-4 border-t border-slate-100">
+                    <div class="bg-teal-50/70 border border-teal-100 rounded-xl p-3.5 flex items-start gap-3">
+                        <i class="fa-solid fa-comment-dots text-teal-700 mt-0.5"></i>
+                        <p id="generalFeedbackText" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mistakes & Explanations Section -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-magnifying-glass-chart"></i>
+                        </span>
+                        <span>Səhvlərin Təhlili və İzahı</span>
+                    </h3>
+                    <span id="errorCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">0 səhv</span>
+                </div>
+
+                <div id="mistakesContainer" class="space-y-3">
+                    <!-- Dynamic Error Cards will be injected here -->
+                </div>
+            </div>
+
+            <!-- Ideal 5-Point Improved Version -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/90 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm">
+                            <i class="fa-solid fa-star"></i>
+                        </span>
+                        <span>5 Ballıq Təkmilləşdirilmiş Nümunə Versiya</span>
+                    </h3>
+                    <button type="button" onclick="copyImprovedEssay()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 transition cursor-pointer">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>Mətni Kopyala</span>
+                    </button>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-4 sm:p-5">
+                    <p id="improvedEssayText" class="text-sm sm:text-base text-slate-800 leading-relaxed whitespace-pre-line font-normal"></p>
+                </div>
+            </div>
+
+            <!-- Improvement Tips & Useful Linking Words -->
+            <div class="bg-gradient-to-br from-teal-900 to-emerald-900 text-white rounded-2xl p-5 sm:p-6 shadow-md space-y-4">
+                <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-lightbulb text-amber-300"></i>
+                    <span>Növbəti İnşalar Üçün Tövsiyələr</span>
+                </h3>
+                <ul id="tipsList" class="space-y-2.5 text-xs sm:text-sm text-teal-50">
+                    <!-- Dynamic tips injected here -->
+                </ul>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-10 py-5 px-4">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <span class="font-bold text-teal-800">DİM Essay Checker</span>
+                <span>•</span>
+                <span>11-ci sinif buraxılış imtahanı hazırlığı üçün pulsuz AI aləti</span>
+            </div>
+            <button onclick="shareAppLink()" class="inline-flex items-center gap-1.5 text-teal-700 hover:text-teal-900 font-semibold cursor-pointer">
+                <i class="fa-solid fa-share-nodes"></i>
+                <span>Səhifəni Paylaş</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Application Logic -->
+    <script>
+        // --- State & Initialization ---
+        let storedApiKey = localStorage.getItem('dim_checker_gemini_key') || '';
+        document.getElementById('customApiKey').value = storedApiKey;
+
+        // --- UI Helpers ---
+        function showToast(message, type = 'info') {
+            const banner = document.getElementById('toastBanner');
+            const msgEl = document.getElementById('toastMessage');
+            const iconEl = document.getElementById('toastIcon');
+
+            msgEl.textContent = message;
+            if (type === 'error') {
+                iconEl.className = 'fa-solid fa-circle-exclamation text-rose-400 text-lg shrink-0';
+            } else if (type === 'success') {
+                iconEl.className = 'fa-solid fa-circle-check text-emerald-400 text-lg shrink-0';
+            } else {
+                iconEl.className = 'fa-solid fa-circle-info text-teal-400 text-lg shrink-0';
+            }
+
+            banner.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
+            banner.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                banner.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+                banner.classList.remove('translate-y-0', 'opacity-100');
+            }, 3800);
+        }
+
+        function toggleSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function togglePasswordVisibility() {
+            const input = document.getElementById('customApiKey');
+            const icon = document.getElementById('eyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash text-sm';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye text-sm';
+            }
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById('customApiKey').value.trim();
+            storedApiKey = val;
+            localStorage.setItem('dim_checker_gemini_key', val);
+            toggleSettingsModal();
+            showToast(val ? 'API açarı yadda saxlanıldı!' : 'Varsayılan sistem rejimi aktiv edildi.', 'success');
+        }
+
+        function clearApiKey() {
+            document.getElementById('customApiKey').value = '';
+            storedApiKey = '';
+            localStorage.removeItem('dim_checker_gemini_key');
+            showToast('API açarı silindi.', 'info');
+        }
+
+        function setTopic(topicText) {
+            document.getElementById('essayTopic').value = topicText;
+            showToast('Mövzu seçildi.', 'info');
+        }
+
+        function updateWordCount() {
+            const text = document.getElementById('essayText').value.trim();
+            const words = text ? text.split(/\s+/).filter(w => w.length > 0) : [];
+            const count = words.length;
+
+            const badge = document.getElementById('wordCountBadge');
+            const numEl = document.getElementById('wordCountNumber');
+            const statusEl = document.getElementById('wordCountStatus');
+
+            numEl.textContent = count;
+
+            if (count >= 100) {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 transition-colors';
+                statusEl.textContent = '(DİM minimum söz tələbinə uyğundur ✓)';
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 transition-colors';
+                statusEl.textContent = '(Min. 100 söz tövsiyə olunur)';
+            }
+            return count;
+        }
+
+        function loadSampleEssay() {
+            document.getElementById('essayTopic').value = "Some people think that modern technology makes our lives easier, while others believe it creates new problems. What is your opinion?";
+            document.getElementById('essayText').value = `Nowadays, modern technology play a very big role in our daily life. Many people thinks that smartphones, computers and internet makes everything more easy and fast. However, some people believe that it bring new problems for society. In my opinion, technology is mostly useful if we use it correctly.
+
+First of all, technology help us to communicate with people all around the world in few seconds. For example, students can find informations for their lessons easily on the internet and learn foreign languages at home. Also, online banking and shopping saves a lot of time for busy people.
+
+On the other hand, spending too much time in front of screens is bad for our health. Many teenagers becomes addicted to social media and video games, so they do not do sports or talk with their family face to face.
+
+In conclusion, although modern technology has some disadvantages, its benefits are much bigger. We should use technological devices wisely to improve our lives.`;
+            updateWordCount();
+            showToast('Nümunə inşa yükləndi. İndi "İnşanı Yoxla" düyməsini sıxın!', 'success');
+        }
+
+        function clearAll() {
+            document.getElementById('essayTopic').value = '';
+            document.getElementById('essayText').value = '';
+            updateWordCount();
+            document.getElementById('resultsSection').classList.add('hidden');
+            showToast('Sahələr təmizləndi.', 'info');
+        }
+
+        function copyToClipboardFallback(text, successMsg) {
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = text;
+            tempTextArea.style.position = 'fixed';
+            tempTextArea.style.left = '-9999px';
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (err) {
+                showToast('Kopyalamaq mümkün olmadı.', 'error');
+            }
+            document.body.removeChild(tempTextArea);
+        }
+
+        function copyImprovedEssay() {
+            const text = document.getElementById('improvedEssayText').textContent;
+            if (!text) return;
+            copyToClipboardFallback(text, 'Təkmilləşdirilmiş inşa buferə kopyalandı!');
+        }
+
+        function shareAppLink() {
+            const url = window.location.href;
+            copyToClipboardFallback(url, 'Səhifə linki kopyalandı! WhatsApp və ya Telegram-da paylaşa bilərsiniz.');
+        }
+
+        // --- Gemini API Call with Exponential Backoff ---
+        async function fetchWithRetry(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) {
+                        return await response.json();
+                    }
+                    if (response.status === 429 || response.status >= 500) {
+                        if (attempt === maxRetries) {
+                            throw new Error(`Server xətası (${response.status}). Zəhmət olmasa bir az sonra yenidən cəhd edin.`);
+                        }
+                    } else {
+                        const errBody = await response.json().catch(() => ({}));
+                        const errMsg = errBody?.error?.message || `API Xətası: ${response.status}`;
+                        throw new Error(errMsg);
+                    }
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                }
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2;
+            }
+        }
+
+        // --- Main Evaluation Function ---
+        async function evaluateEssay() {
+            const topic = document.getElementById('essayTopic').value.trim();
+            const essay = document.getElementById('essayText').value.trim();
+            const wordCount = updateWordCount();
+
+            if (!essay) {
+                showToast('Zəhmət olmasa əvvəlcə ingilis dili inşanızı daxil edin.', 'error');
+                document.getElementById('essayText').focus();
+                return;
+            }
+
+            if (wordCount < 15) {
+                showToast('İnşa çox qısadır. Ən azı bir neçə cümlədən ibarət mətn daxil edin.', 'error');
+                return;
+            }
+
+            // UI Loading State
+            const btn = document.getElementById('checkEssayBtn');
+            const btnIcon = document.getElementById('btnIcon');
+            const btnText = document.getElementById('btnText');
+            const loadingSec = document.getElementById('loadingSection');
+            const resultsSec = document.getElementById('resultsSection');
+
+            btn.disabled = true;
+            btn.classList.add('opacity-75', 'cursor-not-allowed');
+            btnIcon.className = 'fa-solid fa-circle-notch fa-spin';
+            btnText.textContent = 'Yoxlanılır...';
+
+            resultsSec.classList.add('hidden');
+            loadingSec.classList.remove('hidden');
+            loadingSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            const systemPrompt = `Sən Azərbaycan Respublikası Dövlət İmtahan Mərkəzinin (DİM) 11-ci sinif buraxılış imtahanı standartlarına uyğun ingilis dili inşalarını (essay) yoxlayan peşəkar ekspert müəllimsən.
+İstifadəçinin göndərdiyi ingilis dili inşasını DİM-in 5 ballıq qiymətləndirmə meyarları əsasında dəqiq və obyektiv yoxla.
+Qaydalar:
+1. Ümumi bal (overallScore) 0 ilə 5 arasında olmalıdır (məsələn: 3.5, 4.0, 4.5, 5.0). Əgər söz sayı 100 sözdən xeyli azdırsa, DİM qaydalarına uyğun olaraq balı aşağı sal və bunu qeyd et.
+2. Dörd əsas meyar üzrə ayrı-ayrılıqda 0-5 arası bal ver: contentScore (Mövzunun əhatə edilməsi), coherenceScore (Mətnin quruluşu və rabitəliliyi), vocabularyScore (Söz ehtiyatı), grammarScore (Qrammatika və orfoqrafiya).
+3. Bütün izahlar, rəy və tövsiyələr səlis və anlaşıqlı Azərbaycan dilində yazılmalıdır; səhv və düzgün nümunələr isə ingilis dilində göstərilməlidir.
+4. Mətndəki bütün qrammatik, leksik (söz seçimi), zaman uzlaşması, artikl və durğu işarəsi səhvlərini tapıb 'mistakes' siyahısında göstər. Əgər heç bir səhv yoxdursa, boş siyahı qaytar.
+5. 'improvedEssay' hissəsində şagirdin öz fikirlərini qorumaq şərtilə, DİM imtahanında tam 5.0 bal alacaq səviyyədə təkmilləşdirilmiş, giriş-əsas hissə-nəticə strukturuna malik ideal ingilis dili inşasını yaz.`;
+
+            const userQuery = `Mövzu (Topic): ${topic ? topic : 'Qeyd olunmayıb (mətnin öz məzmununa əsasən qiymətləndir)'}
+Söz sayı: ${wordCount} söz
+
+Şagirdin inşası:
+"""
+${essay}
+"""`;
+
+            const apiKey = storedApiKey || "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${AQ.Ab8RN6KOPza_SE0u70CgNm6_2Bn9pSerMVt6dy7hi1nUaW_m_A}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            overallScore: { type: "NUMBER", description: "0-dan 5-ə qədər ümumi DİM balı (məsələn 4.0)" },
+                            verdictLabel: { type: "STRING", description: "Qısa qiymət etiketi, məsələn: Əla, Yaxşı, Kafi, Zəif" },
+                            contentScore: { type: "NUMBER", description: "0-5 arası bal" },
+                            coherenceScore: { type: "NUMBER", description: "0-5 arası bal" },
+                            vocabularyScore: { type: "NUMBER", description: "0-5 arası bal" },
+                            grammarScore: { type: "NUMBER", description: "0-5 arası bal" },
+                            wordCountNote: { type: "STRING", description: "Söz sayının DİM tələbinə (min 100 söz) uyğunluğu haqqında qısa qeyd" },
+                            generalFeedback: { type: "STRING", description: "İnşa haqqında Azərbaycan dilində ümumi müəllim rəyi (2-3 cümlə)" },
+                            mistakes: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        wrong: { type: "STRING", description: "İnşadakı səhv hissə və ya cümlə (ingiliscə)" },
+                                        correct: { type: "STRING", description: "Düzəldilmiş düzgün variant (ingiliscə)" },
+                                        explanation: { type: "STRING", description: "Səhvin Azərbaycan dilində aydın izahı" }
+                                    },
+                                    required: ["wrong", "correct", "explanation"]
+                                }
+                            },
+                            improvedEssay: { type: "STRING", description: "İnşanın 5 ballıq ideal səviyyədə yenidən yazılmış tam versiyası (ingiliscə)" },
+                            tips: {
+                                type: "ARRAY",
+                                items: { type: "STRING" },
+                                description: "Azərbaycan dilində 3-4 konkret inkişaf tövsiyəsi və faydalı bağlayıcı sözlər (linking words)"
+                            }
+                        },
+                        required: [
+                            "overallScore",
+                            "verdictLabel",
+                            "contentScore",
+                            "coherenceScore",
+                            "vocabularyScore",
+                            "grammarScore",
+                            "wordCountNote",
+                            "generalFeedback",
+                            "mistakes",
+                            "improvedEssay",
+                            "tips"
+                        ]
+                    }
+                }
+            };
+
+            try {
+                const data = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) {
+                    throw new Error("Süni intellektdən düzgün cavab alınmadı.");
+                }
+
+                const result = JSON.parse(rawText);
+                renderResults(result, wordCount);
+                showToast('İnşanız uğurla yoxlanıldı!', 'success');
+
+            } catch (error) {
+                console.error(error);
+                showToast(error.message || 'Xəta baş verdi. Zəhmət olmasa API ayarlarını və ya internet bağlantısını yoxlayın.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('opacity-75', 'cursor-not-allowed');
+                btnIcon.className = 'fa-solid fa-check-double';
+                btnText.textContent = 'İnşanı Yoxla (5 Ballıq Sistem)';
+                loadingSec.classList.add('hidden');
+            }
+        }
+
+        // --- Render Results to DOM ---
+        function renderResults(res, wordCount) {
+            const resultsSec = document.getElementById('resultsSection');
+
+            // 1. Overall Score & Verdict
+            const score = Number(res.overallScore || 0).toFixed(1);
+            document.getElementById('totalScoreValue').textContent = score;
+            document.getElementById('scoreVerdictBadge').textContent = res.verdictLabel || 'Qiymətləndirildi';
+
+            const scoreCircle = document.getElementById('scoreCircle');
+            const totalScoreEl = document.getElementById('totalScoreValue');
+            if (score >= 4.0) {
+                scoreCircle.className = 'w-32 h-32 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 p-1.5 shadow-lg';
+                totalScoreEl.className = 'text-3xl font-extrabold text-emerald-700';
+            } else if (score >= 2.5) {
+                scoreCircle.className = 'w-32 h-32 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 p-1.5 shadow-lg';
+                totalScoreEl.className = 'text-3xl font-extrabold text-amber-600';
+            } else {
+                scoreCircle.className = 'w-32 h-32 rounded-full bg-gradient-to-br from-rose-500 to-red-600 p-1.5 shadow-lg';
+                totalScoreEl.className = 'text-3xl font-extrabold text-rose-600';
+            }
+
+            // 2. Word Count Check
+            const wordCheckEl = document.getElementById('resultWordCheck');
+            wordCheckEl.textContent = `${wordCount} söz • ${res.wordCountNote || ''}`;
+            wordCheckEl.className = wordCount >= 100
+                ? 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'text-xs font-semibold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200';
+
+            // 3. 4 Criteria Breakdown Bars
+            const setCriterion = (num, val) => {
+                const clamped = Math.max(0, Math.min(5, Number(val || 0)));
+                document.getElementById(`crit${num}Score`).textContent = `${clamped.toFixed(1)} / 5.0`;
+                document.getElementById(`crit${num}Bar`).style.width = `${(clamped / 5) * 100}%`;
+            };
+            setCriterion(1, res.contentScore);
+            setCriterion(2, res.coherenceScore);
+            setCriterion(3, res.vocabularyScore);
+            setCriterion(4, res.grammarScore);
+
+            // 4. General Feedback
+            document.getElementById('generalFeedbackText').textContent = res.generalFeedback || '';
+
+            // 5. Mistakes List
+            const mistakesContainer = document.getElementById('mistakesContainer');
+            const errorCountBadge = document.getElementById('errorCountBadge');
+            mistakesContainer.innerHTML = '';
+
+            const mistakes = Array.isArray(res.mistakes) ? res.mistakes : [];
+            errorCountBadge.textContent = `${mistakes.length} səhv tapıldı`;
+
+            if (mistakes.length === 0) {
+                errorCountBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+                mistakesContainer.innerHTML = `
+                    <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-3">
+                        <i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i>
+                        <span>Təbriklər! İnşanızda ciddi qrammatik və ya leksik səhv aşkar edilmədi.</span>
+                    </div>
+                `;
+            } else {
+                errorCountBadge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200';
+                mistakes.forEach((item, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'p-4 rounded-xl bg-slate-50 border border-slate-200/90 space-y-2';
+                    card.innerHTML = `
+                        <div class="flex items-start gap-2 text-xs sm:text-sm">
+                            <span class="shrink-0 font-bold text-rose-600 bg-rose-100/80 px-2 py-0.5 rounded-md">❌ Səhv #${idx + 1}</span>
+                            <span class="text-rose-800 line-through decoration-rose-400 font-medium">${escapeHtml(item.wrong)}</span>
+                        </div>
+                        <div class="flex items-start gap-2 text-xs sm:text-sm">
+                            <span class="shrink-0 font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-md">✅ Düzgün</span>
+                            <span class="text-emerald-900 font-semibold">${escapeHtml(item.correct)}</span>
+                        </div>
+                        <div class="pt-1.5 border-t border-slate-200/70 flex items-start gap-2 text-xs text-slate-600">
+                            <span class="shrink-0 text-amber-500 mt-0.5"><i class="fa-solid fa-lightbulb"></i></span>
+                            <p class="leading-relaxed">${escapeHtml(item.explanation)}</p>
+                        </div>
+                    `;
+                    mistakesContainer.appendChild(card);
+                });
+            }
+
+            // 6. Improved 5-Point Essay
+            document.getElementById('improvedEssayText').textContent = res.improvedEssay || '';
+
+            // 7. Tips
+            const tipsList = document.getElementById('tipsList');
+            tipsList.innerHTML = '';
+            const tips = Array.isArray(res.tips) ? res.tips : [];
+            tips.forEach(tip => {
+                const li = document.createElement('li');
+                li.className = 'flex items-start gap-2.5 bg-white/10 p-3 rounded-xl border border-white/10';
+                li.innerHTML = `
+                    <i class="fa-solid fa-check text-emerald-300 mt-1 shrink-0 text-xs"></i>
+                    <span class="leading-relaxed">${escapeHtml(tip)}</span>
+                `;
+                tipsList.appendChild(li);
+            });
+
+            // Show Results & Scroll
+            resultsSec.classList.remove('hidden');
+            resultsSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
